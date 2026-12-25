@@ -1,0 +1,115 @@
+:root {
+  --ink: #213b32;
+  --muted: #63756c;
+  --line: #dfe5dc;
+  --paper: #fffffc;
+  --bg: #f8f9f5;
+  --brand: #1d634d;
+  --brand-ink: #fff;
+  --wash: #e7f1e9;
+  --red: #ab4530;
+  --serif: "Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --wrap: min(1120px, calc(100% - 48px));
+  --shadow: 0 6px 20px -9px #19392e17;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #edf3ed;
+  --muted: #abbeb5;
+  --line: #3b5047;
+  --paper: #1d2f28;
+  --bg: #14221c;
+  --brand: #97daba;
+  --brand-ink: #102c22;
+  --wash: #284437;
+  --red: #ffad93;
+  --shadow: 0 6px 22px -8px #0002;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 var(--sans); -webkit-font-smoothing:antialiased }
+button, input, select, textarea { font:inherit; color:inherit }
+button, summary, select { cursor:pointer }
+button:disabled { cursor:default }
+button, a { -webkit-tap-highlight-color:transparent; touch-action:manipulation }
+a { color:inherit; text-decoration:none }
+button { background:transparent; border:0; padding:0 }
+:focus-visible { outline:3px solid #da902e; outline-offset:4px }
+[hidden] { display:none!important }
+.room-icon { display:inline-block; width:1.18em; height:1.18em; flex:none; vertical-align:middle }
+.room-top { background:var(--paper); border-bottom:1px solid var(--line); position:relative; z-index:2 }
+.room-inner,.brand,.room-links,.room-links a,.room-utils,.room-utils button,.switcher summary { display:flex; align-items:center }
+.room-inner { width:var(--wrap); margin:auto; min-height:76px; gap:clamp(40px,6vw,94px) }
+.brand { gap:10px; color:var(--ink); font:900 24px/1.3 var(--serif); letter-spacing:.035em; white-space:nowrap }
+.brand img { margin-top:-5px; width:39px; height:39px }
+[data-theme="dark"] .brand img { filter:brightness(1.9) saturate(.75) }
+.room-links { align-self:stretch; gap:clamp(24px,3.2vw,46px) }
+.room-links a { position:relative; gap:8px; color:var(--muted); font-size:15px; font-weight:500; white-space:nowrap; height:100% }
+.room-links a:hover,.room-links a[aria-current] { color:var(--brand) }
+.room-links a[aria-current] { font-weight:700 }
+.room-links a[aria-current]::after { content:""; position:absolute; inset:auto 0 -1px; height:3px; border-radius:3px 3px 0 0; background:var(--brand) }
+.room-utils { margin-left:auto; white-space:nowrap; gap:16px; font-size:14px; font-weight:550 }
+.room-utils button,.switcher summary { justify-content:center; gap:7px; height:39px; border-radius:100px; transition:background .17s }
+#focus-clock { background:var(--wash); color:var(--brand); padding:0 16px; font-variant-numeric:tabular-nums }
+#focus-clock .room-icon { width:18px; height:18px }
+#focus-clock.counting,#focus-clock:hover { background:var(--brand); color:var(--brand-ink) }
+#room-theme { width:39px; font-size:18px; color:var(--ink); margin-right:-7px }
+#room-theme:hover,.switcher summary:hover { background:var(--wash) }
+.switcher { position:relative }
+.switcher summary { padding:0 9px; list-style:none }
+.switcher summary::-webkit-details-marker { display:none }
+.switcher>div { position:absolute; top:calc(100% + 8px); min-width:160px; padding:6px; right:0; background:var(--paper); border-radius:13px; border:1px solid var(--line); box-shadow:0 10px 30px #142e2422 }
+.switcher a { display:block; padding:9px 12px; border-radius:8px }
+.switcher a[aria-current],.switcher a:hover { color:var(--brand); background:var(--wash) }
+.room-timer { width:min(370px,calc(100% - 32px)); padding:28px 24px; border-radius:23px; background:var(--paper); color:var(--ink); border:1px solid var(--line); box-shadow:0 20px 80px #152f2a20; text-align:center }
+.room-timer::backdrop { background:#122d255d; backdrop-filter:blur(3px) }
+.room-timer h2 { font:800 26px var(--serif); margin:0 0 20px }
+.timer-close { position:absolute; right:15px; top:15px; width:34px; height:34px; border-radius:50% }
+.presets,.timer-actions { display:flex; gap:8px }
+.presets button,.timer-actions button { border:1px solid var(--line); padding:9px 3px; border-radius:10px; flex:1; font-size:14px }
+.presets button[aria-pressed=true],.room-timer button:enabled:hover { color:var(--brand); background:var(--wash) }
+.presets button[aria-pressed=true] { border-color:var(--brand); font-weight:700 }
+.clock-digits { color:var(--brand); font:700 62px/1.3 Consolas,monospace; letter-spacing:-.03em; margin:24px 0 1px }
+.timer-note { color:var(--muted); font-size:13px; margin-bottom:28px }
+#timer-start { background:var(--brand); color:var(--brand-ink); flex:2; border-color:var(--brand) }
+@media(max-width:940px) {
+  .room-inner { gap:27px }
+  .room-links { gap:21px }
+  .room-utils { gap:9px }
+  body[data-subject] .room-links .room-icon { display:none }
+  body[data-subject] #focus-clock:not(.counting) span { display:none }
+  body[data-subject] #focus-clock:not(.counting) { width:39px; padding:0 }
+}
+@media(max-width:780px) {
+  .room-inner { min-height:0; flex-wrap:wrap; gap:0; padding-top:13px }
+  .room-links { width:100%; order:3; height:52px; justify-content:space-around; gap:6px; margin-top:3px }
+  .room-links a { font-size:14px; gap:6px }
+  .brand { font-size:22px; gap:7px }
+  .brand img { width:34px; height:34px }
+  body[data-subject] .room-links { display:none }
+  body[data-subject] .room-inner { padding:12px 0 }
+  .switcher summary { padding:0 3px; gap:2px }
+}
+@media(max-width:650px) {
+  :root { --wrap:calc(100% - 32px) }
+  .room-utils button,.switcher summary { height:36px; font-size:13px }
+  #focus-clock { padding:0 12px; gap:5px }
+  #room-theme { width:36px }
+  .room-utils { gap:6px }
+  .brand { font-size:21px }
+}
+@media(max-width:450px) {
+  body[data-subject] .brand { font-size:18px; gap:5px }
+  body[data-subject] .brand img { width:29px; height:29px }
+  body[data-subject] .counting .room-icon { display:none }
+}
+@media(max-width:365px) {
+  body[data-subject] .brand { font-size:16px }
+  body[data-subject] .room-utils { gap:3px }
+  body[data-subject] #focus-clock { padding:0 5px }
+  body[data-subject] .switcher summary { font-size:12px }
+  .room-links a { font-size:13px; gap:4px }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::after,*::before { animation:none!important; transition:none!important; scroll-behavior:auto!important }
+}

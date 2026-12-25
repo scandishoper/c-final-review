@@ -1,0 +1,39 @@
+# 复习书房
+
+[打开首页](https://ljy.shoper.work/) · [错题本](https://ljy.shoper.work/#wrong) · [学习进度](https://ljy.shoper.work/#chart)
+
+本站使用 GitHub Pages 发布，所有页面都是静态 HTML、CSS 和 JavaScript，无需构建或登录。
+
+| 科目 | 内容 | 练习入口 |
+| --- | --- | --- |
+| C 语言程序设计 | 8 周 145 道原题，另有 32 道自测、38 道手写和 3 组跟读 | [/c/](https://ljy.shoper.work/c/) |
+| 中国近现代史 | 10 章 100 道原题，核对后可按需查看批阅截图 | [/history/](https://ljy.shoper.work/history/) |
+
+## 进度与隐私
+
+答题、收藏、草稿和偏好保存在当前浏览器的 localStorage 中。更换设备、浏览器或域名时不会自动同步。清除站点数据会清除这些记录。
+
+C 语言沿用原来的 `c-finals-v3`，题目下标和顺序参与进度定位。近现代史沿用 `modernCN.review.v1`，按四位题号定位。新增题目时请保持旧题标识稳定。首页只合计原题，补充练习在学习进度中分列。
+
+## 收录下一门课
+
+1. 为科目建一个独立目录，例如 `math/`，将自测页命名为 `index.html`。相对引用的题库、样式和图片也放在该目录。仓库公开，发布前请检查截图和源文件中的个人信息。只接入可信代码，同一域名下的脚本有权读取其他科目的本地记录。
+2. 在 [catalog.js](catalog.js) 的课程数组末尾添加一项。普通自测页可以先使用以下基础字段，题数、名称和路径按实际资料填写。
+
+```js
+{
+  id: 'math', title: '高等数学', english: 'MATHEMATICS', path: 'math/',
+  tone: 'green', scope: '章节练习', total: 50
+}
+```
+
+3. 若使用独立封面，在条目中提供 `art` 图片路径。页面的 `head` 引入以下公共资源，给 `body` 添加 `data-subject="math"`，在正文前放置 `<div id="site-header"></div>`。将科目样式限定在内容容器内，避免影响导航和计时器。
+
+```html
+<link rel="stylesheet" href="../common.css">
+<script src="../catalog.js"></script>
+<script src="../common.js"></script>
+```
+
+4. 如果要汇总进度，为条目补上独立的 `storage` 键和 `read(state)`，返回 `done`、`ok`、错题键数组 `wrong`、每章进度数组 `units`。科目页处理 `?mode=next` 和 `?mode=wrong`。需要错题直达时，参照现有科目提供 `questions.js` 和 `describe(key)`，返回 `label`、`text` 和 `query`。每门课的题库使用不同的全局变量名。
+5. 用同一站点地址测试开始练习、刷新续练、错题重练、返回首页和移动端布局。推送至 `main` 后由 GitHub Pages 发布，保留根目录的 `CNAME` 和 `.nojekyll`。

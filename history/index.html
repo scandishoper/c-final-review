@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>中国近现代史自测 · 期末复习</title>
+  <link rel="icon" type="image/svg+xml" href="../book.svg">
+  <link rel="stylesheet" href="../common.css">
+  <link rel="stylesheet" href="history.css">
+  <script src="../catalog.js"></script>
+  <script src="../common.js"></script>
+  <script defer src="questions.js"></script>
+  <script defer src="history.js"></script>
+</head>
+<body data-subject="history">
+  <div id="site-header"></div>
+  <main class="history-page">
+    <header class="history-heading">
+      <h1>中国近现代史自测</h1>
+      <div class="history-progress">
+        <div id="status" aria-live="polite"></div>
+        <progress id="bar" aria-label="全卷已练题数" value="0" max="100"></progress>
+      </div>
+    </header>
+
+    <div class="history-tools">
+      <select id="chapter" aria-label="章节">
+        <option value="0">全部章节</option>
+      </select>
+      <select id="mode" aria-label="练习模式">
+        <option value="all">全部题目</option>
+        <option value="next">未练题</option>
+        <option value="wrong">错题重练</option>
+        <option value="fav">已收藏</option>
+      </select>
+      <label class="history-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <input id="search" type="search" aria-label="搜索题干或选项" placeholder="搜索题干或选项" autocomplete="off">
+      </label>
+      <button id="open-nav" type="button" aria-haspopup="dialog" aria-controls="question-dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><rect x="14" y="14" width="6.5" height="6.5" rx="1"/></svg>
+        题号导航
+      </button>
+    </div>
+    <p id="history-warning" role="alert" hidden>当前浏览器无法保存进度，本次练习仍可继续。</p>
+    <noscript>请启用 JavaScript 后练习。</noscript>
+
+    <article id="card" hidden>
+      <header class="question-meta">
+        <div class="question-source">
+          <span id="type"></span>
+          <span id="where"></span>
+          <span id="chapter-name"></span>
+        </div>
+        <button id="star" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.2-6.7-4.9-4.7 6.7-1Z"/></svg>
+          <span>收藏</span>
+        </button>
+      </header>
+      <h2 id="question" tabindex="-1"></h2>
+      <div id="options" role="group" aria-labelledby="question"></div>
+      <p class="history-note" id="multi-note" hidden>多选题，请选全后再核对。</p>
+      <div id="result" aria-live="polite">
+        <div id="feedback" hidden>
+          <strong id="verdict"></strong>
+          <p id="solution"></p>
+          <details id="original"><summary>查看原题截图</summary></details>
+        </div>
+      </div>
+      <footer class="history-actions">
+        <button id="prev" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+          上一题
+        </button>
+        <button id="check" type="button">看答案</button>
+        <button id="next" type="button">
+          <span>下一题</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+        </button>
+      </footer>
+    </article>
+    <section id="empty" hidden>
+      <h2 id="empty-text"></h2>
+      <button id="clear-filters" type="button">查看全部题目</button>
+    </section>
+    <footer class="history-foot">
+      <span>来源于十章单元测试，选项按原题顺序排列。练习记录仅保存在当前浏览器。</span>
+      <button id="reset" type="button">清空练习记录</button>
+    </footer>
+    <dialog id="question-dialog" aria-labelledby="nav-title">
+      <div class="nav-heading">
+        <h2 id="nav-title">题号导航</h2>
+        <span id="nav-count"></span>
+        <button id="close-nav" type="button" aria-label="关闭题号导航" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+      <div class="history-legend">
+        <span>当前题</span><span>答对</span><span>答错</span>
+      </div>
+      <nav id="nav" aria-label="跳转至指定题目"></nav>
+    </dialog>
+  </main>
+</body>
+</html>
