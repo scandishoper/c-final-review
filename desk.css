@@ -250,3 +250,40 @@ a.shortcut:hover { color:var(--accent); text-decoration:underline; text-underlin
   .list .cover-copy { padding-left:13px }
   .shelf-controls { gap:8px }
 }
+
+/* Course announcements have their own link above the full-card click target. */
+.exam-shortcut {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 11px;
+  color: #894d1d;
+  background: #fbefd9;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  border-radius: 9px;
+}
+.exam-shortcut:hover { color: #6f3d17; background: #f7e2bd }
+[data-theme="dark"] .exam-shortcut { color: #f5c784; background: #443523 }
+[data-theme="dark"] .exam-shortcut:hover { background: #5a462c }
+@media (max-width: 1020px) {
+  .exam-shortcut { padding-inline: 8px; gap: 4px; font-size: 13px }
+}
+@media (max-width: 575px) {
+  .list .course-bottom:has(.exam-shortcut) { gap: 7px }
+  .list .course-bottom .exam-shortcut svg { display: none }
+}
+@media (max-width: 410px) {
+  .list .course-body:has(.exam-shortcut) .meter { flex-basis: 100% }
+  .list .course-bottom:has(.exam-shortcut) { width: 100%; gap: 14px }
+}
+@media (max-width: 380px) {
+  .grid .course-bottom:has(.exam-shortcut) { gap: 8px }
+  .grid .course-bottom:has(.exam-shortcut) .course-action svg { display: none }
+  .grid .exam-shortcut { padding-inline: 6px }
+  .grid .exam-shortcut svg { display: none }
+}

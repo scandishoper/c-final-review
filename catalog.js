@@ -7,8 +7,12 @@ window.REVIEW_CATALOG = (() => {
   function cProgress(state) {
     const bank = state.bank || {};
     const answers = Array.from({ length: 145 }, (_, i) => bank.history?.[i]?.r);
+    const examKey = key => /^x-(fill-(1\.[56]|2\.[3478]|3\.4|6\.[13])|read-(loop|array)[1-3])$/.test(key);
+    const extra = Object.entries(state.exam?.results || {}).filter(([key]) => examKey(key));
+    const finished = name => extra.filter(([key,result]) => key.startsWith('x-' + name + '-') && result === 'yes').length;
     const wrong = Object.keys(state.wrong || {}).filter(k =>
-      /^b(0|[1-9]\d{0,2})$/.test(k) ? Number(k.slice(1)) < 145 : /^[1-4]-[0-7]$/.test(k)
+      examKey(k) || (
+        /^b(0|[1-9]\d{0,2})$/.test(k) ? Number(k.slice(1)) < 145 : /^[1-4]-[0-7]$/.test(k))
     );
     const done = answers.filter(r => ['yes', 'read', 'no'].includes(r)).length;
     const ok = answers.filter(r => r === 'yes').length;
@@ -23,7 +27,8 @@ window.REVIEW_CATALOG = (() => {
         query: '?q=' + (i + 1) + '-' + (next + 1) };
     });
     return { done, ok, readCount: read, wrong, units, started: !!state.where,
-      extras: [['补充自测', tests, 32], ['手写程序', valid(state.wrote, 38), 38], ['逐行跟读', valid(state.watched, 3), 3]] };
+      extras: [['补充自测', tests, 32], ['手写程序', valid(state.wrote, 38), 38], ['逐行跟读', valid(state.watched, 3), 3],
+        ['期末填空答对', finished('fill'), 9], ['期末读程序答对', finished('read'), 6]] };
   }
 
   function historyProgress(state) {
@@ -51,9 +56,14 @@ window.REVIEW_CATALOG = (() => {
     {
       id: 'c', title: 'C 语言程序设计', english: 'C PROGRAMMING', path: 'c/',
       art: 'art/c.svg', tone: 'blue', scope: '8 周练习', total: 145,
-      storage: 'c-finals-v3', read: cProgress,
+      storage: 'c-finals-v3', read: cProgress, exam: '#exam',
       // Only read the actual question text when the mistake book is opened.
       describe(key) {
+        if (key.startsWith('x-')) {
+          const q = C_EXAM.tasks.get(key);
+          return { label: q.group === 'read' ? '读程序 · ' + q.kind : '程序填空 · ' + q.id,
+            text: q.title, query: '?drill=' + q.key };
+        }
         if (key.startsWith('b')) {
           const q = B.qs[Number(key.slice(1))];
           return { label: '第 ' + q.w + ' 周 · 第 ' + q.n + ' 题', query: '?q=' + q.id,

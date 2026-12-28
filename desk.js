@@ -43,6 +43,7 @@
           ${s.wrong.length ? `<a class="shortcut" href="${s.path}?mode=wrong" aria-label="${s.title}，错题重练，${s.wrong.length} 道">${icon('wrong')}错题 <b>${s.wrong.length}</b></a>` :
             s.read ? `<span class="shortcut">${icon('wrong')}错题 <b>0</b></span>` : ''}
           ${s.favorites ? `<a class="shortcut" href="${s.path}?mode=fav">${icon('star')}收藏 <b>${s.favorites}</b></a>` : ''}
+          ${s.exam ? `<a class="exam-shortcut" href="${s.path}${s.exam}" aria-label="${s.title}，期末考试安排与重点">${icon('date')}期末重点</a>` : ''}
           ${primary(s)}
         </div>
       </div>
@@ -111,22 +112,26 @@
     document.title = title + ' · 复习书房';
     return `<header class="section-title"><h1>${title}</h1><p>${subtitle}</p></header>`;
   }
-  function loadData(s) {
-    if (!scripts.has(s.id)) {
-      scripts.set(s.id, new Promise((resolve, reject) => {
+  function loadData(s, name = 'questions.js') {
+    const url = s.path + name;
+    if (!scripts.has(url)) {
+      scripts.set(url, new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        script.src = s.path + 'questions.js';
+        script.src = url;
         script.onload = resolve;
-        script.onerror = () => { scripts.delete(s.id); reject(new Error('题库未加载')); };
+        script.onerror = () => { scripts.delete(url); reject(new Error('题库未加载')); };
         document.head.append(script);
       }));
     }
-    return scripts.get(s.id);
+    return scripts.get(url);
   }
   async function showMistakes(s) {
     const ol = byId('list-' + s.id);
     try {
-      await loadData(s);
+      await Promise.all([
+        loadData(s),
+        s.exam && s.wrong.some(key => key.startsWith('x-')) ? loadData(s, 'exam-data.js') : null
+      ]);
       for (const key of s.wrong) {
         const q = s.describe(key);
         const item = document.createElement('li');
@@ -149,7 +154,7 @@
           <div><h2>${s.title}</h2><p>${s.wrong.length ? s.wrong.length + ' 道待重练' : '暂无错题'}</p></div>
           ${s.wrong.length ? primary(s, '?mode=wrong', '开始重练') : primary(s)}
         </div>${s.wrong.length && s.describe ? `<ol class="mistakes" id="list-${s.id}"></ol>` : ''}
-      </section>`).join('') + '<p class="tip">C 语言原题中，直接查看解析的题目也会加入错题本，仅供对照的题目除外。</p>';
+      </section>`).join('') + '<p class="tip">C 语言原题和专项练习中，直接查看解析的题目也会加入错题本，仅供对照的题目除外。</p>';
     items.filter(s => s.wrong.length && s.describe).forEach(showMistakes);
   }
 

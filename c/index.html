@@ -7,7 +7,8 @@
   <link rel="icon" href="../book.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../common.css">
   <link rel="stylesheet" href="practice.css">
-  <script src="../catalog.js"></script>
+  <link rel="stylesheet" href="exam.css">
+  <script src="../catalog.js?v=1231"></script>
   <script src="../common.js"></script>
 </head>
 <body data-subject="c">
@@ -17,6 +18,52 @@
       <h1>C 语言程序设计</h1>
       <div class="small" id="stat"></div>
     </header>
+
+    <a href="#exam" id="exam-notice" class="exam-notice">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8" aria-hidden="true">
+        <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3V7M17 3V7M3 10H21M8 15L11 18L16 13"/>
+      </svg>
+      <span><strong>12 月 31 日闭卷考试</strong> <span>周四第 1–2 节 · 教一楼一区 210（11210）</span></span>
+      <b>考试安排与重点 <span aria-hidden="true">→</span></b>
+    </a>
+    <div id="exam-bar" hidden>
+      <a href="#exam" id="exam-back">← 期末重点</a>
+      <a href="#practice" id="regular-link">返回日常练习</a>
+      <button type="button" id="print-guide">打印复习单</button>
+    </div>
+
+    <main id="exam-board" hidden>
+      <section class="exam-paper" aria-labelledby="exam-heading">
+        <div class="date-block">
+          <div class="calendar-leaf" aria-hidden="true"><span>12 月</span><strong>31</strong><small>星期四</small></div>
+          <div class="when">
+            <h2 id="exam-heading">期末考试安排 <span>闭卷</span></h2>
+            <p><time datetime="2026-12-31">2026 年 12 月 31 日</time>（第 18 周周四）<br><b>第 1–2 节</b>　教一楼一区 210 教室（<b>11210</b>）</p>
+            <p class="arrive">至少提前 <strong>10 分钟</strong>到考场签到。</p>
+          </div>
+        </div>
+        <div class="exam-prep">
+          <h3>考前核对</h3>
+          <label><input type="checkbox" id="seat-checked"><span>按《考场安排表》的顺序号就座，严格遵守考试纪律，杜绝作弊。</span></label>
+          <label><input type="checkbox" id="report-checked"><span>上机报告<strong>双面打印</strong>，由学委收齐并按顺序号整理，考试当天交给老师。</span></label>
+        </div>
+      </section>
+
+      <section aria-labelledby="focus-heading">
+        <div class="exam-intro">
+          <div>
+            <h2 id="focus-heading">按题型复习</h2>
+            <p>程序填空和编程共 <strong>60 分</strong>，考查《C 语言期末复习典型程序练习册》里的算法。</p>
+            <p>建议先练最大公约数、交换排序和选择排序，这三项在两种题型中都能用到。</p>
+          </div>
+          <a id="exam-resume" hidden></a>
+        </div>
+        <div id="exam-jumps" role="group" aria-label="跳到题型"></div>
+        <div id="exam-sets"></div>
+      </section>
+      <p class="exam-source">考试安排、题型分值和重点来自老师的通知。题号对应练习册，三档收费、填空和读程序题是补充练习。</p>
+    </main>
+
     <nav aria-label="练习类型" id="nav"></nav>
     <div class="layout">
       <main id="main" class="sheet">
@@ -25,11 +72,13 @@
       <aside id="side" aria-label="题目导航与练习进度"></aside>
     </div>
     <footer class="foot">
-      依据老师的复习大纲、8 周语法练习和典型程序练习册整理。原题库保留老师标注的答案，解析另附。其他自测题是补充练习。<br>
+      <span class="regular-source">依据老师的复习大纲、8 周语法练习、典型程序练习册和期末通知整理。原题保留老师标注的答案，解析另附。<br></span>
       <span id="save"></span>
     </footer>
   </div>
   <script src="questions.js"></script>
-  <script src="practice.js"></script>
+  <script src="exam-data.js"></script>
+  <script src="exam.js"></script>
+  <script src="practice.js?v=1231"></script>
 </body>
 </html>

@@ -5,8 +5,7 @@ let state={done:{},wrong:{},notes:{},wrote:{},watched:{}},saved=true,tab=0,lesso
 try{let v=localStorage.getItem('c-finals-v3');if(v)Object.assign(state,JSON.parse(v))}catch{saved=false}
 const qs=B.qs,abc='ABCDEFGHIJ',weeks=['数据类型','表达式','输入输出','选择结构','循环结构','函数应用','递归与作用域','数组与算法'];
 const ranges=weeks.map((name,i)=>qs.map((q,j)=>q.w===i+1?j:-1).filter(j=>j>=0));
-const firstBank=!state.bank;
-if(firstBank)state.bank={pos:0,history:{},original:false,seed:(Math.random()*4294967295)>>>0};
+if(!state.bank)state.bank={pos:0,history:{},original:false,seed:(Math.random()*4294967295)>>>0};
 const bk=state.bank;
 let selected=[],override=false,summary=false;
 function bankKey(i){return 'b'+i}
@@ -48,8 +47,8 @@ function bankRetry(){
 }
 function bankOrder(v){bk.original=(v==='original');render()}
 function bankAnswer(i,j){
- if(tab!==7&&tab!==5)return;
- if(res||(tab===7&&!override&&bk.history[i]))return;
+ if(tab!==7&&tab!==5&&!finalExam.isSingle())return;
+ if(res||(tab!==5&&!override&&bk.history[i]))return;
  const q=qs[i];
  if(j!==null&&j>=0){
   if(q.a.length>1){
@@ -74,6 +73,7 @@ function bankAnswer(i,j){
 }
 function bankMove(i){
  if(tab===5){seen++;clearBank();res=null;render();window.scrollTo(0,0)}
+ else if(finalExam.isSingle())finalExam.move(1);
  else if(i===qs.length-1)bankSummary();
  else bankAt(i+1)
 }
@@ -108,6 +108,7 @@ function bankShow(i,redo=false){
  const cur=redo?res:override?null:bk.history[i],done=!!cur;
  let b='';
  if(redo)b='<div class="label">错题重练　'+(seen+1)+' / '+review.length+'</div>';
+ else if(finalExam.isSingle())b=finalExam.bankTop();
  else b='<div class="brow"><select aria-label="按周跳转" id="week" onchange="bankWeek(Number(this.value))">'+weeks.map((n,j)=>'<option value="'+(j+1)+'" '+(j+1===q.w?'selected':'')+'>第 '+(j+1)+' 周 · '+n+'</option>').join('')+'</select><select aria-label="选项顺序" id="ordering" onchange="bankOrder(this.value)"><option value="shuffle" '+(!bk.original?'selected':'')+'>打乱选项</option><option value="original" '+(bk.original?'selected':'')+'>原卷顺序</option></select><div class="bpos">原题库　'+(i+1)+' / 145</div></div><div class="rail bbar"><div class="fine" style="width:'+100*(i+1)/qs.length+'%"></div></div>';
  b+='<div class="bmeta"><strong>第 '+q.w+' 周 · 第 '+q.n+' 题</strong><em>'+(multi?'多选':'单选')+'</em>'+(q.compare?'<em class="dim">仅对照</em>':'')+(q.extra?'<em class="dim">'+esc(q.extra)+'</em>':'')+'<span>原卷第 '+q.p+(q.p!==q.end?'–'+q.end:'')+' 页</span></div>';
  b+=q.parts.map(bankBlock).join('');
@@ -125,18 +126,23 @@ function bankShow(i,redo=false){
   b+='<div id="fb" role="status" class="feedback bfeedback '+(cur.r==='no'?'bad':q.compare?'compare':'')+'"><b>'+remark+'　·　本页标答 '+mapped(order,ans)+'</b><div class="small">'+(cur.sel.length?'你选了 '+mapped(order,cur.sel):'本题未作答')+(!bk.original?'　/　原卷标答 '+letters(ans):'')+'</div><p>'+esc(q.why)+'</p>'+(q.note?'<p class="extranote"><b>注意　</b>'+esc(q.note)+'</p>':'')+'</div>';
  }
  const label=redo?(seen===review.length-1?'本轮小结':'下一题'):i===qs.length-1?'本轮进度':q.w!==qs[i+1]?.w?'进入第 '+(q.w+1)+' 周':'下一题';
- b+='<div class="tools btools">'+(!redo?btn('上一题','bankAt('+(i-1)+')','',i===0):'')+(done?btn('重做本题','bankRetry()','plain'):btn('看解析','bankAnswer('+i+',null)','plain'))+'<div class="spacer"></div>'+(done||!redo?btn((!done&&i<qs.length-1?'跳过':label)+' →','bankMove('+i+')',done?'primary':''):'')+'</div>';
+ if(finalExam.isSingle()){
+   const retry=done?btn('重做本题','bankRetry()','plain'):btn('看解析','bankAnswer('+i+',null)','plain');
+   b+=finalExam.navigation(retry);
+ } else b+='<div class="tools btools">'+(!redo?btn('上一题','bankAt('+(i-1)+')','',i===0):'')+(done?btn('重做本题','bankRetry()','plain'):btn('看解析','bankAnswer('+i+',null)','plain'))+'<div class="spacer"></div>'+(done||!redo?btn((!done&&i<qs.length-1?'跳过':label)+' →','bankMove('+i+')',done?'primary':''):'')+'</div>';
  $('main').innerHTML=b;
  if(redo){$('side').innerHTML='<section><h3>错题重练</h3><p>这是原题库的错题，答对后自动移出。重练期间不会改变原题库的阅读位置。</p></section>'+route()}
+ else if(finalExam.isSingle())finalExam.side();
  else bankSide(i);
 }
 document.addEventListener('keydown',ev=>{
- if(ev.defaultPrevented||tab!==7||summary||ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.repeat||ev.target.closest('#site-header,dialog,select,input,textarea,[contenteditable]')||document.querySelector('dialog[open]'))return;
+ if(ev.defaultPrevented||(tab!==7&&!finalExam.isSingle())||summary||ev.altKey||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.repeat||ev.target.closest('#site-header,dialog,select,input,textarea,[contenteditable]')||document.querySelector('dialog[open]'))return;
  if((ev.key==='ArrowLeft'||ev.key==='ArrowRight')&&ev.target.closest('pre'))return;
  let idx='1234567890'.indexOf(ev.key);
  if(idx>=0&&ev.key.length===1){
-  let j=sequence(bk.pos)[idx];if(j!==undefined){ev.preventDefault();$('bo'+j)?.click()}
- }else if(ev.key==='ArrowLeft'&&bk.pos>0){ev.preventDefault();bankAt(bk.pos-1)}
+  let j=sequence(finalExam.activeBank())[idx];if(j!==undefined){ev.preventDefault();$('bo'+j)?.click()}
+ }else if(ev.key==='ArrowLeft'&&finalExam.isSingle()){ev.preventDefault();finalExam.move(-1)}
+ else if(ev.key==='ArrowLeft'&&bk.pos>0){ev.preventDefault();bankAt(bk.pos-1)}
  else if(ev.key==='ArrowRight'){ev.preventDefault();bankMove(bk.pos)}
  else if(ev.key==='Enter'&&ev.target===document.body&&$('bsend')){ev.preventDefault();$('bsend').click()}
 });
@@ -148,10 +154,10 @@ let quickReview = false;
 function menu(){
  if(tab!==5) quickReview=false;
  // A visit from the shared mistake book must not displace the last regular exercise.
- if(tab!==5 || (!quickReview && review[seen] && state.wrong[review[seen]])){
+ if(tab!==8 && (tab!==5 || (!quickReview && review[seen] && state.wrong[review[seen]]))){
    state.where={tab,lesson,step,qi,pi};
    if(tab===5)state.where.reviewKey=review[seen];
- } else if (!quickReview && state.where?.tab===5) {
+ } else if (tab===5 && !quickReview && state.where?.tab===5) {
    state.where={tab:7,lesson,step,qi,pi};
  }
  $('nav').innerHTML=[7,0,1,3,6,4,2,5].map(i=>btn(labels[i]+'<small>'+[3,8,8,8,38,Object.keys(state.wrong).length,8,145][i]+'</small>','go('+i+')',tab===i?'on':'')).join('');
@@ -160,10 +166,22 @@ function menu(){
  save()
 }
 function go(i,n=0){clearBank();tab=i;res=null;qi=0;if(i===0){lesson=n;step=0}if(i===4)pi=n;if(i===5){review=Object.keys(state.wrong);seen=0}if((i>=1&&i<=3)||i===6){mode=i===6?4:i;let first=D.groups[mode-1].findIndex((v,j)=>!state.done[mode+'-'+j]);qi=first<0?0:first}render();window.scrollTo(0,0)}
-const route=()=>'<section><h3>第一轮怎么练</h3>'+[0,1,3,6,4].map((i,j)=>btn('<span>'+[10,10,20,15,35][j]+' 分钟</span>'+['跟着走三段代码','核对语法基础','独立写出输出','试填关键语句','默写典型题'][j],'go('+i+','+(i===4?7:0)+')','route '+(tab===i?'on':''))).join('')+'<p class="sub">时间紧，先做跟读和基础单选，再直接练读程序。每次只改一个错误。</p></section>';
+const route=()=>'<section><h3>期末复习重点</h3>'+
+  '<a class="route" href="#exam/program"><span>30 分</span>编程 · 分段、排序与查找</a>'+
+  '<a class="route" href="#exam/fill"><span>30 分</span>填空 · 补全关键语句</a>'+
+  '<a class="route" href="#exam/single"><span>30 分</span>单选 · 第 1–8 周</a>'+
+  '<a class="route" href="#exam/read"><span>10 分</span>读程序 · 两类输出题</a>'+
+  '<a class="go-next" href="#exam">查看考试安排与全部重点 →</a></section>'+
+  '<section><details class="first-round"><summary>第一轮怎么练 · 90 分钟</summary>'+
+  [0,1,3,6,4].map((i,j)=>btn('<span>'+[10,10,20,15,35][j]+' 分钟</span>'+
+    ['跟着走三段代码','核对语法基础','独立写出输出','试填关键语句','默写典型题'][j],
+    'go('+i+','+(i===4?7:0)+')','route '+(tab===i?'on':''))).join('')+
+  '<p class="sub">语法和读程序还不稳时，先跟读，再做基础单选和输出题。</p></details></section>';
 function render(){
  $('main').classList.remove('bank');$('side').classList.remove('bside');
- if(tab===7)bankShow(bk.pos);
+ if(tab===8)finalExam.show();
+ else if(tab===7)bankShow(bk.pos);
+ else if(tab===5&&C_EXAM.tasks.has(review[seen]))finalExam.task(C_EXAM.tasks.get(review[seen]),true);
  else if(tab===5&&review[seen]?.startsWith('b'))bankShow(Number(review[seen].slice(1)),true);
  else if(tab===0)showStep();else if(tab===4)showProg();else quiz();menu()}
 function changeStep(n){step=n;showStep();menu()}
@@ -176,7 +194,8 @@ function showStep(){
 function jump(j){qi=j;res=null;render();window.scrollTo(0,0)}
 function afterQuiz(){return mode===1?3:mode===3?6:Object.keys(state.wrong).length?5:4}
 function next(){if(tab===5){clearBank();seen++;res=null;render();window.scrollTo(0,0);return}let g=D.groups[mode-1];if(qi+1<g.length)jump(qi+1);else{let i=g.findIndex((t,k)=>!state.done[mode+'-'+k]);if(i>=0)jump(i);else go(afterQuiz(),afterQuiz()===4?7:0)}}
-const pick=['1.8','2.8','3.1','5.3','7.2'],indexOfId=id=>D.progs.findIndex(p=>p.id===id);
+const pick=C_EXAM.programGroups.flatMap(([, ...links])=>links.map(([id])=>id)).filter(id=>id!=='fee');
+const indexOfId=id=>D.progs.findIndex(p=>p.id===id);
 function seek(id){go(4,indexOfId(id))}
 function answer(a){
  if(res)return;let q=D.groups[mode-1][qi],correct=q.opts?a===q.a:a!==null&&a.trim().split(/\s+/).join(' ')===q.out.trim().split(/\s+/).join(' ');
@@ -196,13 +215,79 @@ function quiz(){
  let side=tab===5?'<section><h3>错题重练</h3><p>这轮共 '+total+' 题。答对后移出错题，仍有困难的题留到下轮。</p></section>':'<section><h3>'+labels[tab]+'</h3><p style="margin-bottom:12px">已答 '+done+' / '+g.length+'　答对 '+good+' 题</p><div class="dotset">'+g.map((x,j)=>btn(pad(j+1),'jump('+j+')',(qi===j?'here ':'')+({yes:'ok',no:'miss'}[state.done[mode+'-'+j]]||''))).join('')+'</div><p class="sub">绿色为答对，橙色为待重练。点击题号即可重做。</p></section>';
  $('main').innerHTML=content;$('side').innerHTML=side+route();
 }
-function draft(v){state.notes[pi]=v;save()}
-function mark(){state.wrote[pi]=!state.wrote[pi];menu();$('mark').textContent=state.wrote[pi]?'已默写 · 撤销':'标记为已默写';$('mark').className=state.wrote[pi]?'ok':''}
-function downloadC(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([D.progs[pi].code+'\n'],{type:'text/plain'}));a.download='practice-'+D.progs[pi].id+'.c';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
-function showProg(){
- let p=D.progs[pi],cats=['选择结构','循环结构','函数应用','递归函数','一维数组','排序算法','查找算法'],idx=pick.indexOf(p.id);
- $('main').innerHTML='<div class="row spread"><div class="label">练习册第 '+p.page+' 页 · '+cats[Number(p.id[0])-1]+'</div><span class="small">'+(pi+1)+' / 38</span></div><select aria-label="选择典型程序" onchange="go(4,Number(this.value))">'+D.progs.map((t,i)=>'<option value="'+i+'" '+(pi===i?'selected':'')+'>'+t.id+'　'+esc(t.title)+'</option>').join('')+'</select><h2>'+esc(p.task)+'</h2><div class="examples"><div><div class="small">样例输入</div><pre>'+esc(p.input)+'</pre></div><div><div class="small">样例输出</div><pre>'+esc(p.output)+'</pre></div></div><p class="small" style="margin-bottom:7px">先在纸上或下方默写，再展开提示和答案。草稿区不编译，也不自动评分。</p><textarea spellcheck="false" class="field" aria-label="程序草稿" rows="7" oninput="draft(this.value)" placeholder="#include &lt;stdio.h&gt;&#10;int main(void) {&#10;    &#10;}">'+esc(state.notes[pi]||'')+'</textarea><details><summary>给我一点提示</summary><p>'+esc(p.hint)+'</p></details><details><summary>对照参考程序</summary>'+code(p.code)+btn('下载这题的 .c 文件','downloadC()','plain')+'</details><div class="skip"><button id="mark" class="'+(state.wrote[pi]?'ok':'')+'" onclick="mark()">'+(state.wrote[pi]?'已默写 · 撤销':'标记为已默写')+'</button>'+btn('上一题','go(4,'+(pi-1)+')','',pi===0)+btn('下一题','go(4,'+(pi+1)+')','',pi===37)+(idx>=0&&idx<4?btn('下一道重点题 →','seek(\''+pick[idx+1]+'\')','primary'):'')+'</div>';
- $('side').innerHTML='<section><h3>时间紧先练这 5 道</h3><p>每题先写输入、判断或循环、输出，再用样例走一遍。</p>'+pick.map(id=>btn(id+'　'+D.progs[indexOfId(id)].title,'seek(\''+id+'\')','route '+(id===p.id?'on':''))).join('')+'</section><section><h3>按章节跳转</h3><div class="btnrow">'+cats.map((s,i)=>btn(s,'seek(\''+(i+1)+'.1\')')).join('')+'</div></section>'
+// The regular worksheet and the exam route share all existing notebooks by program index.
+function activeProgram() {
+  return tab === 8 ? finalExam.current() : D.progs[pi];
+}
+
+function draft(value) {
+  const p = activeProgram();
+  if (p.id === 'fee') finalExam.entry().feeDraft = value;
+  else state.notes[indexOfId(p.id)] = value;
+  save();
+}
+
+function isMarked(p) {
+  return p.id === 'fee' ? state.exam?.feeDone : state.wrote[indexOfId(p.id)];
+}
+
+function markButton() {
+  const marked = isMarked(activeProgram());
+  return `<button id="mark" class="${marked ? 'ok' : ''}" aria-pressed="${!!marked}" onclick="mark()">${marked ? '已默写 · 撤销' : '标记为已默写'}</button>`;
+}
+
+function mark() {
+  const p = activeProgram(), marked = !isMarked(p);
+  if (p.id === 'fee') finalExam.entry().feeDone = marked;
+  else state.wrote[indexOfId(p.id)] = marked;
+  menu();
+  $('mark').textContent = marked ? '已默写 · 撤销' : '标记为已默写';
+  $('mark').className = marked ? 'ok' : '';
+  $('mark').setAttribute('aria-pressed', String(marked));
+  if (tab === 8) finalExam.side();
+}
+
+function downloadC() {
+  const a = document.createElement('a'), p = activeProgram();
+  a.href = URL.createObjectURL(new Blob([p.code+'\n'], {type:'text/plain'}));
+  a.download = 'practice-'+p.id+'.c';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+
+function programBody(p, cases = '') {
+  const note = p.id === 'fee' ? state.exam?.feeDraft : state.notes[indexOfId(p.id)];
+  return `<div class="examples">
+      <div><div class="small">样例输入</div><pre>${esc(p.input)}</pre></div>
+      <div><div class="small">样例输出</div><pre>${esc(p.output)}</pre></div>
+    </div>
+    <p class="small" style="margin-bottom:7px">先在纸上或下方默写，再展开提示和答案。草稿区不编译，也不自动评分。</p>
+    <textarea spellcheck="false" class="field" aria-label="程序草稿" rows="7" oninput="draft(this.value)" placeholder="#include &lt;stdio.h&gt;&#10;int main(void) {&#10;    &#10;}">${esc(note||'')}</textarea>
+    <details><summary>给我一点提示</summary><p>${esc(p.hint)}</p></details>
+    ${cases}
+    <details><summary>对照参考程序</summary>${code(p.code)}${btn('下载这题的 .c 文件','downloadC()','plain')}</details>`;
+}
+
+function showProg() {
+  const p = D.progs[pi], idx = pick.indexOf(p.id);
+  const cats = ['选择结构','循环结构','函数应用','递归函数','一维数组','排序算法','查找算法'];
+  $('main').innerHTML = `<div class="row spread">
+      <div class="label">练习册第 ${p.page} 页 · ${cats[Number(p.id[0])-1]}</div>
+      <span class="small">${pi+1} / ${D.progs.length}</span>
+    </div><select aria-label="选择典型程序" onchange="go(4,Number(this.value))">${D.progs.map((t,i)=>
+      `<option value="${i}" ${pi===i?'selected':''}>${t.id}　${esc(t.title)}</option>`).join('')}</select>
+    <h2>${esc(p.task)}</h2>${programBody(p)}
+    <div class="skip">${markButton()}
+      ${btn('上一题','go(4,'+(pi-1)+')','',pi===0)}
+      ${btn('下一题','go(4,'+(pi+1)+')','',pi===D.progs.length-1)}
+      ${idx>=0 && idx<pick.length-1 ? btn('下一道重点题 →',"seek('"+pick[idx+1]+"')",'primary') : ''}
+    </div>`;
+  $('side').innerHTML = `<section><h3>期末编程重点</h3>
+      <p>先写分段收费，再试三档收费变式。排序要区分交换时机，二分查找要检查区间端点。</p>
+      <a class="go-next" href="#exam/program/fee">练习多级分段收费 →</a>
+      ${pick.map(id=>btn(id+'　'+D.progs[indexOfId(id)].title,"seek('"+id+"')",'route '+(id===p.id?'on':''))).join('')}
+    </section>
+    <section><h3>按章节跳转</h3><div class="btnrow">${cats.map((s,i)=>btn(s,"seek('"+(i+1)+".1')")).join('')}</div></section>`;
 }
 
 // Shortcut links take priority once. A refresh then resumes the saved exercise.
@@ -212,8 +297,9 @@ function openPractice() {
   const question = qs.findIndex(q => q.id === params.get('q'));
   const quiz = /^([1-4])-([0-7])$/.exec(params.get('quiz') || '');
   const action = params.get('mode');
-  if (params.has('q') || params.has('quiz') || params.has('mode')) {
-    for (const key of ['q', 'quiz', 'mode']) params.delete(key);
+  const drill = params.get('drill');
+  if (params.has('q') || params.has('quiz') || params.has('mode') || params.has('drill')) {
+    for (const key of ['q', 'quiz', 'mode', 'drill']) params.delete(key);
     try { history.replaceState(history.state, '', link.href) } catch {}
   }
 
@@ -225,7 +311,7 @@ function openPractice() {
     qi = loc.qi ?? 0;
   }
   if (action === 'wrong') {
-    const target = question >= 0 ? bankKey(question) : quiz?.[0];
+    const target = C_EXAM.tasks.has(drill) ? drill : question >= 0 ? bankKey(question) : quiz?.[0];
     const keys = Object.keys(state.wrong);
     const start = Math.max(0, keys.indexOf(target));
     review = keys.slice(start).concat(keys.slice(0, start));
@@ -245,7 +331,7 @@ function openPractice() {
     return i < 0 ? bankSummary() : bankAt(i);
   }
 
-  if (firstBank || !loc || loc.tab === 7 || (loc.tab === 5 && !Object.keys(state.wrong).length)) {
+  if (!loc || loc.tab === 7 || (loc.tab === 5 && !Object.keys(state.wrong).length)) {
     tab = 7;
   } else if (loc.tab === 5) {
     tab = 5;
@@ -258,4 +344,4 @@ function openPractice() {
   render();
 }
 
-openPractice();
+finalExam.init();
