@@ -13,9 +13,11 @@
   const card = get('card');
   const dialog = get('question-dialog');
   const original = get('original');
+  const finishLink = card.querySelector('.finish-link');
   const letters = 'ABCD';
   const state = { log: {}, fav: {} };
   let list = [], index = 0, chosen = '', shown = false;
+  let reviewing = false;
 
   // The seven assignments have their own storage key because the old numbers referred to different questions.
   try {
@@ -65,7 +67,7 @@
       button.disabled = shown;
       const prefix = q.type === '判断' ? '' : letter + ' ';
       button.setAttribute('aria-label', prefix + button.lastElementChild.textContent
-        + (shown && right ? '，正确选项' : shown && selected ? '，错误选项' : ''));
+        + (shown && right ? '，作业答案' : shown && selected ? '，未列入作业答案' : ''));
     }
     get('multi-note').hidden = shown || q.type !== '多选';
     get('check').textContent = shown ? '重做' : chosen ? '核对答案' : '看答案';
@@ -99,14 +101,15 @@
     updateOptions();
     const feedback = get('feedback');
     feedback.classList.toggle('wrong', !!chosen && !correct);
-    get('verdict').textContent = !chosen ? '参考答案' : correct ? '回答正确' : '回答有误，你选了「' + chosen + '」';
+    get('verdict').textContent = !chosen ? '作业答案' : correct ? '回答正确' : '与作业答案不符，你选了「' + chosen + '」';
     const solution = get('solution');
+    const prefix = chosen ? '答案　' : '';
     if (q.type === '单选') {
-      solution.textContent = q.a + '．' + q.o[letters.indexOf(q.a)];
+      solution.textContent = prefix + q.a + '．' + q.o[letters.indexOf(q.a)];
     } else if (q.type === '判断') {
-      solution.textContent = '答案　' + q.a;
+      solution.textContent = prefix + q.a;
     } else {
-      const lines = ['答案　' + [...q.a].join('、')];
+      const lines = [prefix + [...q.a].join('、')];
       if (chosen && !correct) {
         const missed = [...q.a].filter(x => !chosen.includes(x));
         const extra = [...chosen].filter(x => !q.a.includes(x));
@@ -115,9 +118,11 @@
       }
       solution.textContent = lines.join('\n');
     }
+    get('explanation').replaceChildren(HistoryReview.explanation(q, chosen));
+    finishLink.hidden = !reviewing && index !== list.length - 1;
     feedback.hidden = false;
     if (feedback.getBoundingClientRect().bottom > window.innerHeight - 85) {
-      feedback.scrollIntoView({ block: 'nearest' });
+      feedback.scrollIntoView({ block: 'start' });
     }
   }
 
@@ -182,6 +187,8 @@
     get('feedback').hidden = true;
     get('verdict').textContent = '';
     get('solution').textContent = '';
+    get('explanation').replaceChildren();
+    finishLink.hidden = !reviewing;
     original.open = false;
     get('paper').replaceChildren();
     card.hidden = !q;
@@ -205,15 +212,7 @@
     get('chapter-name').textContent = chapters[q.c - 1] + ' · 第 ' + q.n + ' 题';
     const judge = q.type === '判断';
     get('options').classList.toggle('judge', judge);
-    // A blank must stay on one line even on narrow phones.
-    const stem = q.t.split(/(（\s*）|\(\s*\))/).map((text, i) => {
-      if (i % 2 === 0) return text;
-      const blank = document.createElement('span');
-      blank.className = 'blank';
-      blank.textContent = text;
-      return blank;
-    });
-    get('question').replaceChildren(...stem);
+    get('question').replaceChildren(...HistoryReview.stem(q.t));
     const options = q.o.map((text, i) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -239,17 +238,19 @@
     }
   }
 
+  function matchesQuestion(q, c, scope, text) {
+    if (c && q.c !== c) return false;
+    if (scope === 'wrong' && state.log[q.id] !== 'x') return false;
+    if (scope === 'next' && state.log[q.id]) return false;
+    if (scope === 'fav' && !state.fav[q.id]) return false;
+    return !text || [q.t, ...q.o].some(str => str.includes(text));
+  }
+
   // A round is a snapshot so checking an answer never removes the visible question.
   function filter(id, focus = false) {
     const c = Number(chapter.value);
     const text = search.value.trim();
-    const matches = questions.filter(q => {
-      if (c && q.c !== c) return false;
-      if (mode.value === 'wrong' && state.log[q.id] !== 'x') return false;
-      if (mode.value === 'next' && state.log[q.id]) return false;
-      if (mode.value === 'fav' && !state.fav[q.id]) return false;
-      return !text || [q.t, ...q.o].some(str => str.includes(text));
-    });
+    const matches = questions.filter(q => matchesQuestion(q, c, mode.value, text));
     for (const button of kinds) {
       const type = button.dataset.kind;
       const count = type ? matches.filter(q => q.type === type).length : matches.length;
@@ -260,12 +261,12 @@
     show(id ? Math.max(0, list.findIndex(q => q.id === id)) : 0, focus);
   }
 
-  function clearFilters() {
+  function clearFilters(id) {
     mode.value = 'all';
     chapter.value = '0';
     kind = '';
     search.value = '';
-    filter(null, true);
+    filter(id, true);
   }
 
   function openNav() {
@@ -326,7 +327,7 @@
     if (event.clientX < rect.left || event.clientX > rect.right ||
         event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
   };
-  get('clear-filters').onclick = clearFilters;
+  get('clear-filters').onclick = () => clearFilters();
   get('reset').onclick = () => {
     if (!confirm('清空近现代史所有章节的答题记录？收藏会保留。')) return;
     state.log = {};
@@ -360,7 +361,47 @@
   else if (!target && ['next', 'wrong', 'fav'].includes(view)) mode.value = view;
   updateProgress();
   const normal = mode.value === 'all' && chapter.value === '0' && !kind;
-  filter(target?.id || (normal ? resume() : undefined));
+
+  // The overview is read-only. A direct link to it must not move the practice bookmark.
+  let started = false;
+  let drillId;
+  let returnTo;
+  const practiceLink = get('practice-link');
+  const overviewLink = get('overview-link');
+  const refreshOverview = HistoryReview.overview(matchesQuestion, id => {
+    drillId = id;
+    location.hash = 'practice';
+  });
+
+  function switchView() {
+    const overview = location.hash === '#overview';
+    get('practice-view').hidden = overview;
+    get('overview-view').hidden = !overview;
+    get('reset').hidden = overview;
+    page.classList.toggle('overview-mode', overview);
+    document.title = '中国近现代史纲要 · ' + (overview ? '题目与答案总览' : '章节自测');
+    const activeLink = overview ? overviewLink : practiceLink;
+    (overview ? practiceLink : overviewLink).removeAttribute('aria-current');
+    activeLink.setAttribute('aria-current', 'page');
+    window.scrollTo(0, 0);
+    if (overview) {
+      refreshOverview();
+      if (returnTo && !returnTo.hidden) returnTo.scrollIntoView({ block: 'center' });
+      returnTo = undefined;
+    } else if (drillId) {
+      reviewing = true;
+      started = true;
+      finishLink.textContent = '返回题目与答案总览 →';
+      returnTo = get('overview-list').querySelector('[data-id="' + drillId + '"]');
+      clearFilters(drillId);
+      drillId = undefined;
+    } else if (!started) {
+      started = true;
+      filter(target?.id || (normal ? resume() : undefined));
+    }
+  }
+  window.addEventListener('hashchange', switchView);
+  switchView();
   if (['q', 'mode', 'chapter', 'type'].some(name => url.searchParams.has(name))) {
     url.searchParams.delete('q');
     url.searchParams.delete('mode');

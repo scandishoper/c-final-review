@@ -7,10 +7,13 @@
   <link rel="icon" type="image/svg+xml" href="../book.svg">
   <link rel="stylesheet" href="../common.css">
   <link rel="stylesheet" href="history.css?v=h7-1">
+  <link rel="stylesheet" href="review.css?v=h7-2">
   <script src="../catalog.js?v=h7-1"></script>
   <script src="../common.js"></script>
   <script defer src="questions.js?v=h7-1"></script>
-  <script defer src="history.js?v=h7-1"></script>
+  <script defer src="explanations.js?v=h7-2"></script>
+  <script defer src="review.js?v=h7-2"></script>
+  <script defer src="history.js?v=h7-2"></script>
 </head>
 <body data-subject="history">
   <div id="site-header"></div>
@@ -23,77 +26,134 @@
       </div>
     </header>
 
-    <div class="history-tools">
-      <select id="chapter" aria-label="章节">
-        <option value="0">全部章节</option>
-      </select>
-      <select id="mode" aria-label="练习模式">
-        <option value="all">全部题目</option>
-        <option value="next">未练题</option>
-        <option value="wrong">错题重练</option>
-        <option value="fav">已收藏</option>
-      </select>
-      <label class="history-search">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
-        <input id="search" type="search" aria-label="搜索题干或选项" placeholder="搜索题干或选项" autocomplete="off">
-      </label>
-      <button id="open-nav" type="button" aria-haspopup="dialog" aria-controls="question-dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><rect x="14" y="14" width="6.5" height="6.5" rx="1"/></svg>
-        题号导航
-      </button>
-    </div>
-    <div class="history-kinds" role="group" aria-label="按题型筛选" id="kinds">
-      <button type="button" data-kind="" aria-pressed="true">全部<small></small></button>
-      <button type="button" data-kind="单选" aria-pressed="false">单选<small></small></button>
-      <button type="button" data-kind="多选" aria-pressed="false">多选<small></small></button>
-      <button type="button" data-kind="判断" aria-pressed="false">判断<small></small></button>
-    </div>
+    <nav class="history-views" aria-label="复习方式">
+      <a href="#practice" id="practice-link" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 5 3 3m-10 7 1-4 8-8a2.12 2.12 0 0 1 3 3l-8 8z"/></svg>
+        逐题练习
+      </a>
+      <a href="#overview" id="overview-link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></svg>
+        题目与答案总览
+      </a>
+    </nav>
     <p id="history-warning" role="alert" hidden>当前浏览器无法保存进度，本次练习仍可继续。</p>
     <noscript>请启用 JavaScript 后练习。</noscript>
-
-    <article id="card" hidden>
-      <header class="question-meta">
-        <div class="question-source">
-          <span id="type"></span>
-          <span id="where"></span>
-          <span id="chapter-name"></span>
-        </div>
-        <button id="star" type="button" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.2-6.7-4.9-4.7 6.7-1Z"/></svg>
-          <span>收藏</span>
+    <section id="practice-view" aria-labelledby="practice-link">
+      <div class="history-tools">
+        <select id="chapter" aria-label="章节">
+          <option value="0">全部章节</option>
+        </select>
+        <select id="mode" aria-label="练习模式">
+          <option value="all">全部题目</option>
+          <option value="next">未练题</option>
+          <option value="wrong">错题重练</option>
+          <option value="fav">已收藏</option>
+        </select>
+        <label class="history-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <input id="search" type="search" aria-label="搜索题干或选项" placeholder="搜索题干或选项" autocomplete="off">
+        </label>
+        <button id="open-nav" type="button" aria-haspopup="dialog" aria-controls="question-dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><rect x="14" y="14" width="6.5" height="6.5" rx="1"/></svg>
+          题号导航
         </button>
-      </header>
-      <h2 id="question" tabindex="-1"></h2>
-      <div id="options" role="group" aria-labelledby="question"></div>
-      <p class="history-note" id="multi-note" hidden>多选题，请选全后再核对。</p>
-      <div id="result" aria-live="polite">
-        <div id="feedback" hidden>
-          <strong id="verdict"></strong>
-          <p id="solution"></p>
-          <details id="original">
-            <summary>查看原题与答案出处</summary>
-            <div id="paper"></div>
-          </details>
+      </div>
+      <div class="history-kinds" role="group" aria-label="按题型筛选" id="kinds">
+        <button type="button" data-kind="" aria-pressed="true">全部<small></small></button>
+        <button type="button" data-kind="单选" aria-pressed="false">单选<small></small></button>
+        <button type="button" data-kind="多选" aria-pressed="false">多选<small></small></button>
+        <button type="button" data-kind="判断" aria-pressed="false">判断<small></small></button>
+      </div>
+
+      <article id="card" hidden>
+        <header class="question-meta">
+          <div class="question-source">
+            <span id="type"></span>
+            <span id="where"></span>
+            <span id="chapter-name"></span>
+          </div>
+          <button id="star" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2-6 3.2 1.2-6.7-4.9-4.7 6.7-1Z"/></svg>
+            <span>收藏</span>
+          </button>
+        </header>
+        <h2 id="question" tabindex="-1"></h2>
+        <div id="options" role="group" aria-labelledby="question"></div>
+        <p class="history-note" id="multi-note" hidden>多选题，请选全后再核对。</p>
+        <div id="result" aria-live="polite">
+          <div id="feedback" hidden>
+            <strong id="verdict"></strong>
+            <p id="solution"></p>
+            <div id="explanation"></div>
+            <details id="original">
+              <summary>查看原题与答案出处</summary>
+              <div id="paper"></div>
+            </details>
+          </div>
+        </div>
+        <footer class="history-actions">
+          <button id="prev" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
+            上一题
+          </button>
+          <button id="check" type="button">看答案</button>
+          <button id="next" type="button">
+            <span>下一题</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
+          </button>
+        </footer>
+        <a class="finish-link" href="#overview" hidden>查看题目与答案总览 →</a>
+      </article>
+      <section id="empty" hidden>
+        <h2 id="empty-text"></h2>
+        <button id="clear-filters" type="button">查看全部题目</button>
+      </section>
+    </section>
+
+    <section id="overview-view" aria-labelledby="overview-link" hidden>
+      <div class="history-tools">
+        <select id="overview-chapter" aria-label="总览章节">
+          <option value="0">全部章节</option>
+        </select>
+        <select id="overview-kind" aria-label="总览题型">
+          <option value="">全部题型</option>
+          <option>单选</option>
+          <option>多选</option>
+          <option>判断</option>
+        </select>
+        <select id="overview-mode" aria-label="总览范围">
+          <option value="all">全部题目</option>
+          <option value="wrong">只看错题</option>
+          <option value="fav">已收藏</option>
+          <option value="next">未练题</option>
+        </select>
+        <label class="history-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <input id="overview-search" type="search" aria-label="搜索题干或选项" placeholder="搜索题干或选项" autocomplete="off">
+        </label>
+      </div>
+      <div class="overview-toolbar">
+        <div>
+          <span id="overview-count" role="status"></span>
+          <button id="overview-reset" type="button" hidden>清除筛选</button>
+        </div>
+        <div>
+          <button id="overview-expand" type="button" aria-pressed="false">展开全部解析</button>
+          <button id="overview-print" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>
+            打印当前题目
+          </button>
+          <a class="overview-pdf" href="answers.pdf" download="中国近现代史纲要-七章题目与答案总览.pdf" title="全部 245 题和答案，含章节书签，共 21 页">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            下载全卷 PDF
+          </a>
         </div>
       </div>
-      <footer class="history-actions">
-        <button id="prev" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>
-          上一题
-        </button>
-        <button id="check" type="button">看答案</button>
-        <button id="next" type="button">
-          <span>下一题</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>
-        </button>
-      </footer>
-    </article>
-    <section id="empty" hidden>
-      <h2 id="empty-text"></h2>
-      <button id="clear-filters" type="button">查看全部题目</button>
+      <p id="overview-empty" hidden></p>
+      <div id="overview-list"></div>
     </section>
     <footer class="history-foot">
-      <span>第 1–7 章作业，每章 35 题。题号、选项和答案按原稿保留，记录仅存于当前浏览器。</span>
+      <span>第 1–7 章作业，每章 35 题。答案沿用原稿，解析供复习参考。浏览总览不计入练习记录。</span>
       <button id="reset" type="button">清空练习记录</button>
     </footer>
     <dialog id="question-dialog" aria-labelledby="nav-title">
