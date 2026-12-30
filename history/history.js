@@ -1,12 +1,15 @@
 (() => {
   'use strict';
   const { chapters, questions } = HISTORY_REVIEW;
-  const key = 'modernCN.review.v1';
+  const key = window.REVIEW_CATALOG.find(s => s.id === 'history').storage;
   const page = document.querySelector('.history-page');
   const get = id => page.querySelector('#' + id);
   const chapter = get('chapter');
   const mode = get('mode');
   const search = get('search');
+  const kinds = Array.from(get('kinds').children);
+  const typeLinks = { single: '单选', multi: '多选', judge: '判断' };
+  let kind = '';
   const card = get('card');
   const dialog = get('question-dialog');
   const original = get('original');
@@ -14,7 +17,7 @@
   const state = { log: {}, fav: {} };
   let list = [], index = 0, chosen = '', shown = false;
 
-  // Reuse the standalone quiz's log and favorites, ignoring any stale question IDs.
+  // The seven assignments have their own storage key because the old numbers referred to different questions.
   try {
     const stored = JSON.parse(localStorage.getItem(key));
     for (const { id } of questions) {
@@ -60,7 +63,8 @@
       button.classList.toggle('ok', shown && right);
       button.classList.toggle('bad', shown && selected && !right);
       button.disabled = shown;
-      button.setAttribute('aria-label', letter + ' ' + button.lastElementChild.textContent
+      const prefix = q.type === '判断' ? '' : letter + ' ';
+      button.setAttribute('aria-label', prefix + button.lastElementChild.textContent
         + (shown && right ? '，正确选项' : shown && selected ? '，错误选项' : ''));
     }
     get('multi-note').hidden = shown || q.type !== '多选';
@@ -95,21 +99,79 @@
     updateOptions();
     const feedback = get('feedback');
     feedback.classList.toggle('wrong', !!chosen && !correct);
-    get('verdict').textContent = !chosen ? '参考答案' : correct ? '回答正确' : '回答有误，你选了 ' + chosen;
-    get('solution').textContent = q.sol;
+    get('verdict').textContent = !chosen ? '参考答案' : correct ? '回答正确' : '回答有误，你选了「' + chosen + '」';
+    const solution = get('solution');
+    if (q.type === '单选') {
+      solution.textContent = q.a + '．' + q.o[letters.indexOf(q.a)];
+    } else if (q.type === '判断') {
+      solution.textContent = '答案　' + q.a;
+    } else {
+      const lines = ['答案　' + [...q.a].join('、')];
+      if (chosen && !correct) {
+        const missed = [...q.a].filter(x => !chosen.includes(x));
+        const extra = [...chosen].filter(x => !q.a.includes(x));
+        if (missed.length) lines.push('漏选　' + missed.join('、'));
+        if (extra.length) lines.push('误选　' + extra.join('、'));
+      }
+      solution.textContent = lines.join('\n');
+    }
     feedback.hidden = false;
     if (feedback.getBoundingClientRect().bottom > window.innerHeight - 85) {
       feedback.scrollIntoView({ block: 'nearest' });
     }
   }
 
-  // Keep each image out of the request path until the user asks to see it.
+  // The source sheets have one row per question type. Show only this question's answer cell.
   original.addEventListener('toggle', () => {
-    if (!original.open || original.querySelector('img')) return;
-    const image = new Image();
-    image.alt = '原题和批阅选项';
-    image.src = 'images/' + list[index].id + '.webp';
-    original.append(image);
+    const paper = get('paper');
+    if (!original.open || !shown || paper.childElementCount) return;
+    const q = list[index];
+    const [row, first, columns] = q.type === '单选' ? [1, 1, 15] :
+      q.type === '多选' ? [2, 16, 10] : [3, 26, 10];
+    const frame = document.createElement('div');
+    frame.className = 'source-frame';
+    const zoom = document.createElement('button');
+    zoom.className = 'source-zoom';
+    zoom.type = 'button';
+    zoom.setAttribute('aria-label', '放大原题');
+    zoom.setAttribute('aria-pressed', 'false');
+    const question = new Image();
+    question.className = 'source-question';
+    question.alt = chapters[q.c - 1] + '第 ' + q.n + ' 题原稿';
+    question.src = 'original/' + q.id + '.png';
+    zoom.append(question);
+    frame.append(zoom);
+    const caption = document.createElement('div');
+    caption.className = 'source-caption';
+    const text = document.createElement('div');
+    const book = q.c === 7 ? '第七章单册' : '第 1–6 章合册';
+    const hint = document.createElement('span');
+    hint.textContent = '点图放大';
+    text.append(book + '　', hint);
+    zoom.onclick = () => {
+      const large = zoom.getAttribute('aria-pressed') !== 'true';
+      zoom.setAttribute('aria-pressed', String(large));
+      zoom.setAttribute('aria-label', large ? '还原原题' : '放大原题');
+      hint.textContent = large ? '点图还原' : '点图放大';
+      frame.scrollLeft = 0;
+      paper.scrollIntoView({ block: 'nearest' });
+    };
+    question.onload = () => {
+      if (original.open && zoom.isConnected) paper.scrollIntoView({ block: 'nearest' });
+    };
+    const pages = document.createElement('p');
+    pages.textContent = '原题第 ' + q.p + ' 页　答案第 ' + q.ap + ' 页';
+    text.append(pages);
+    const cell = document.createElement('span');
+    cell.className = 'source-cell' + (columns === 10 ? ' wide' : '');
+    const answer = new Image();
+    answer.alt = '答案表第 ' + q.n + ' 题，' + q.a;
+    answer.style.width = columns * 100 + '%';
+    answer.style.marginLeft = -(q.n - first) * 100 + '%';
+    answer.src = 'original/key-' + q.c + '-' + row + '.png';
+    cell.append(answer);
+    caption.append(text, cell);
+    paper.append(frame, caption);
   });
 
   function show(at, focus) {
@@ -121,7 +183,7 @@
     get('verdict').textContent = '';
     get('solution').textContent = '';
     original.open = false;
-    original.querySelector('img')?.remove();
+    get('paper').replaceChildren();
     card.hidden = !q;
     get('empty').hidden = !!q;
     get('open-nav').disabled = !q;
@@ -140,15 +202,26 @@
     card.dataset.id = q.id;
     get('type').textContent = q.type;
     get('where').textContent = (index + 1) + ' / ' + list.length;
-    get('chapter-name').textContent = chapters[q.c - 1];
-    get('question').textContent = q.t;
+    get('chapter-name').textContent = chapters[q.c - 1] + ' · 第 ' + q.n + ' 题';
+    const judge = q.type === '判断';
+    get('options').classList.toggle('judge', judge);
+    // A blank must stay on one line even on narrow phones.
+    const stem = q.t.split(/(（\s*）|\(\s*\))/).map((text, i) => {
+      if (i % 2 === 0) return text;
+      const blank = document.createElement('span');
+      blank.className = 'blank';
+      blank.textContent = text;
+      return blank;
+    });
+    get('question').replaceChildren(...stem);
     const options = q.o.map((text, i) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'opt';
-      button.value = letters[i];
+      button.value = judge ? text : letters[i];
       const letter = document.createElement('b');
-      letter.textContent = letters[i];
+      letter.textContent = judge ? (text === '对' ? '✓' : '×') : letters[i];
+      letter.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.textContent = text;
       button.append(letter, label);
@@ -170,19 +243,27 @@
   function filter(id, focus = false) {
     const c = Number(chapter.value);
     const text = search.value.trim();
-    list = questions.filter(q => {
+    const matches = questions.filter(q => {
       if (c && q.c !== c) return false;
       if (mode.value === 'wrong' && state.log[q.id] !== 'x') return false;
       if (mode.value === 'next' && state.log[q.id]) return false;
       if (mode.value === 'fav' && !state.fav[q.id]) return false;
       return !text || [q.t, ...q.o].some(str => str.includes(text));
     });
+    for (const button of kinds) {
+      const type = button.dataset.kind;
+      const count = type ? matches.filter(q => q.type === type).length : matches.length;
+      button.setAttribute('aria-pressed', String(type === kind));
+      button.querySelector('small').textContent = count;
+    }
+    list = kind ? matches.filter(q => q.type === kind) : matches;
     show(id ? Math.max(0, list.findIndex(q => q.id === id)) : 0, focus);
   }
 
   function clearFilters() {
     mode.value = 'all';
     chapter.value = '0';
+    kind = '';
     search.value = '';
     filter(null, true);
   }
@@ -195,7 +276,9 @@
     list.forEach((q, i) => {
       if (list[i - 1]?.c !== q.c) {
         const heading = document.createElement('h3');
-        heading.textContent = chapters[q.c - 1];
+        const part = list.filter(item => item.c === q.c);
+        heading.textContent = chapters[q.c - 1] + '　已练 ' +
+          part.filter(item => state.log[item.id]).length + ' / ' + part.length;
         group = document.createElement('div');
         nav.append(heading, group);
       }
@@ -206,7 +289,7 @@
       item.className = status === 'v' ? 'ok' : status === 'x' ? 'bad' : '';
       if (index === i) item.setAttribute('aria-current', 'step');
       item.textContent = q.n;
-      item.setAttribute('aria-label', '第' + q.c + '章第' + q.n + '题，'
+      item.setAttribute('aria-label', '第' + q.c + '章第' + q.n + '题，' + q.type + '，'
         + (status === 'v' ? '答对' : status === 'x' ? '答错' : '未练'));
       item.onclick = () => { dialog.close(); show(i, true); };
       group.append(item);
@@ -218,6 +301,13 @@
   chapters.forEach((text, i) => chapter.add(new Option(text, String(i + 1))));
   get('bar').max = questions.length;
   mode.onchange = chapter.onchange = search.oninput = () => filter();
+  for (const button of kinds) {
+    button.onclick = () => {
+      if (kind === button.dataset.kind) return;
+      kind = button.dataset.kind;
+      filter();
+    };
+  }
   get('star').onclick = () => {
     const id = list[index].id;
     if (state.fav[id]) delete state.fav[id];
@@ -260,13 +350,22 @@
   const requested = url.searchParams.get('q');
   const view = url.searchParams.get('mode');
   const target = questions.find(q => q.id === requested);
+  const requestedChapter = Number(url.searchParams.get('chapter'));
+  const requestedType = url.searchParams.get('type');
+  if (!target && Number.isInteger(requestedChapter) && requestedChapter >= 1 && requestedChapter <= chapters.length) {
+    chapter.value = String(requestedChapter);
+  }
+  if (!target && Object.hasOwn(typeLinks, requestedType)) kind = typeLinks[requestedType];
   if (target && view === 'wrong' && state.log[target.id] === 'x') mode.value = 'wrong';
   else if (!target && ['next', 'wrong', 'fav'].includes(view)) mode.value = view;
   updateProgress();
-  filter(target?.id || (mode.value === 'all' ? resume() : undefined));
-  if (url.searchParams.has('q') || url.searchParams.has('mode')) {
+  const normal = mode.value === 'all' && chapter.value === '0' && !kind;
+  filter(target?.id || (normal ? resume() : undefined));
+  if (['q', 'mode', 'chapter', 'type'].some(name => url.searchParams.has(name))) {
     url.searchParams.delete('q');
     url.searchParams.delete('mode');
+    url.searchParams.delete('chapter');
+    url.searchParams.delete('type');
     try { history.replaceState(history.state, '', url); } catch { /* Local file URLs may be read-only. */ }
   }
 })();

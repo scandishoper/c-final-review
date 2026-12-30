@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>中国近现代史自测 · 期末复习</title>
+  <title>中国近现代史纲要 · 章节自测</title>
   <link rel="icon" type="image/svg+xml" href="../book.svg">
   <link rel="stylesheet" href="../common.css">
-  <link rel="stylesheet" href="history.css">
-  <script src="../catalog.js"></script>
+  <link rel="stylesheet" href="history.css?v=h7-1">
+  <script src="../catalog.js?v=h7-1"></script>
   <script src="../common.js"></script>
-  <script defer src="questions.js"></script>
-  <script defer src="history.js"></script>
+  <script defer src="questions.js?v=h7-1"></script>
+  <script defer src="history.js?v=h7-1"></script>
 </head>
 <body data-subject="history">
   <div id="site-header"></div>
   <main class="history-page">
     <header class="history-heading">
-      <h1>中国近现代史自测</h1>
+      <h1>中国近现代史纲要</h1>
       <div class="history-progress">
         <div id="status" aria-live="polite"></div>
-        <progress id="bar" aria-label="全卷已练题数" value="0" max="100"></progress>
+        <progress id="bar" aria-label="全卷已练题数" value="0" max="245"></progress>
       </div>
     </header>
 
@@ -41,6 +41,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><rect x="14" y="14" width="6.5" height="6.5" rx="1"/></svg>
         题号导航
       </button>
+    </div>
+    <div class="history-kinds" role="group" aria-label="按题型筛选" id="kinds">
+      <button type="button" data-kind="" aria-pressed="true">全部<small></small></button>
+      <button type="button" data-kind="单选" aria-pressed="false">单选<small></small></button>
+      <button type="button" data-kind="多选" aria-pressed="false">多选<small></small></button>
+      <button type="button" data-kind="判断" aria-pressed="false">判断<small></small></button>
     </div>
     <p id="history-warning" role="alert" hidden>当前浏览器无法保存进度，本次练习仍可继续。</p>
     <noscript>请启用 JavaScript 后练习。</noscript>
@@ -64,7 +70,10 @@
         <div id="feedback" hidden>
           <strong id="verdict"></strong>
           <p id="solution"></p>
-          <details id="original"><summary>查看原题截图</summary></details>
+          <details id="original">
+            <summary>查看原题与答案出处</summary>
+            <div id="paper"></div>
+          </details>
         </div>
       </div>
       <footer class="history-actions">
@@ -84,7 +93,7 @@
       <button id="clear-filters" type="button">查看全部题目</button>
     </section>
     <footer class="history-foot">
-      <span>来源于十章单元测试，选项按原题顺序排列。练习记录仅保存在当前浏览器。</span>
+      <span>第 1–7 章作业，每章 35 题。题号、选项和答案按原稿保留，记录仅存于当前浏览器。</span>
       <button id="reset" type="button">清空练习记录</button>
     </footer>
     <dialog id="question-dialog" aria-labelledby="nav-title">

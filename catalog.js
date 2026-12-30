@@ -31,12 +31,14 @@ window.REVIEW_CATALOG = (() => {
         ['期末填空答对', finished('fill'), 9], ['期末读程序答对', finished('read'), 6]] };
   }
 
+  const historyChapters = 7;
+  const perChapter = 35;
   function historyProgress(state) {
     const wrong = [];
     let done = 0, ok = 0, favorites = 0;
-    const units = Array.from({ length: 10 }, (_, i) => {
+    const units = Array.from({ length: historyChapters }, (_, i) => {
       let count = 0, next = '';
-      for (let j = 1; j <= 10; j++) {
+      for (let j = 1; j <= perChapter; j++) {
         const id = pad(i + 1) + pad(j);
         const r = state.log?.[id];
         if (r === 'v' || r === 'x') {
@@ -47,7 +49,7 @@ window.REVIEW_CATALOG = (() => {
         } else if (!next) next = id;
         if (state.fav?.[id]) favorites++;
       }
-      return { label: '第 ' + (i + 1) + ' 章', count, size: 10, query: '?q=' + (next || pad(i + 1) + '01') };
+      return { label: '第 ' + (i + 1) + ' 章', count, size: perChapter, query: '?q=' + (next || pad(i + 1) + '01') };
     });
     return { done, ok, wrong, units, favorites, started: !!state.position };
   }
@@ -75,12 +77,12 @@ window.REVIEW_CATALOG = (() => {
       }
     },
     {
-      id: 'history', title: '中国近现代史', english: 'MODERN HISTORY', path: 'history/',
-      art: 'art/history.svg', tone: 'peach', scope: '10 章自测', total: 100,
-      storage: 'modernCN.review.v1', read: historyProgress,
+      id: 'history', title: '中国近现代史纲要', english: 'MODERN HISTORY', path: 'history/',
+      art: 'art/history.svg', tone: 'peach', scope: historyChapters + ' 章作业', total: historyChapters * perChapter,
+      storage: 'modernCN.review.v2', read: historyProgress, bankFile: 'questions.js?v=h7-1',
       describe(key) {
         const q = HISTORY_REVIEW.questions.find(q => q.id === key);
-        return { label: '第 ' + q.c + ' 章 · 第 ' + q.n + ' 题', text: q.t, query: '?q=' + key };
+        return { label: '第 ' + q.c + ' 章 · 第 ' + q.n + ' 题 · ' + q.type, text: q.t, query: '?q=' + key };
       }
     }
   ];

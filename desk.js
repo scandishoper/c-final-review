@@ -18,8 +18,9 @@
 
   function courses() {
     return catalog.map(subject => {
-      const state = subject.read?.(read(subject.storage, {})) || {};
-      const visited = read('room.visited.' + subject.id, 0);
+      const saved = subject.storage && read(subject.storage);
+      const state = subject.read?.(saved || {}) || {};
+      const visited = subject.storage && !saved ? 0 : read('room.visited.' + subject.id, 0);
       return { done: 0, ok: 0, wrong: [], units: [], ...subject, ...state, visited };
     });
   }
@@ -112,7 +113,7 @@
     document.title = title + ' · 复习书房';
     return `<header class="section-title"><h1>${title}</h1><p>${subtitle}</p></header>`;
   }
-  function loadData(s, name = 'questions.js') {
+  function loadData(s, name = s.bankFile || 'questions.js') {
     const url = s.path + name;
     if (!scripts.has(url)) {
       scripts.set(url, new Promise((resolve, reject) => {
